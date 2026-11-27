@@ -1,0 +1,79 @@
+
+import numpy as np
+import gymnasium as gym
+import matplotlib.pyplot as plt
+
+env = gym.make("FrozenLake-v1", is_slippery=False)
+
+estados = env.observation_space.n
+acoes = env.action_space.n
+
+Q = np.zeros((estados, acoes))
+
+alpha = 0.1
+gamma = 0.99
+epsilon = 1.0
+episodios = 10000
+
+for episodio in range(episodios):
+
+    estado, info = env.reset()
+    terminado = False
+
+    while not terminado:
+
+        if np.random.random() < epsilon:
+            acao = env.action_space.sample()
+        else:
+            acao = np.argmax(Q[estado])
+
+        novo_estado, recompensa, terminado, truncado, info = env.step(acao)
+
+        if terminado or truncado:
+            futuro = 0
+        else:
+            futuro = np.max(Q[novo_estado])
+
+        Q[estado, acao] += alpha * (
+            recompensa + gamma * futuro - Q[estado, acao]
+        )
+
+        estado = novo_estado
+
+        if truncado:
+            break
+    epsilon = max(0.01, epsilon * 0.9995)
+
+
+vitorias = 0
+
+for _ in range(100):
+
+    estado, info = env.reset()
+    terminado = False
+
+    while not terminado:
+
+        acao = np.argmax(Q[estado])
+        estado, recompensa, terminado, truncado, info = env.step(acao)
+
+        if recompensa == 1:
+            vitorias += 1
+
+        if truncado:
+            break
+
+print("Taxa de sucesso:", vitorias, "%")
+
+print("\nTabela Q:")
+print(Q)
+
+plt.imshow(Q, cmap="Blues", aspect="auto")
+plt.colorbar(label="Valor Q")
+plt.xlabel("Acoes")
+plt.ylabel("Estados")
+plt.title("Matriz Q - Q-Learning")
+plt.xticks(range(4), ["Esquerda", "Baixo", "Direita", "Cima"])
+plt.show()
+
+env.close()
